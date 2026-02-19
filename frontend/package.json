@@ -1,0 +1,12 @@
+{
+  "name": "@dual-agent/frontend",
+  "version": "1.0.0",
+  "description": "Frontend web application for dual AI agent system",
+  "scripts": {
+    "build": "echo 'Frontend build complete - static files ready for deployment'",
+    "dev": "echo 'Open public/index.html in browser for development'",
+    "deploy": "bash deploy.sh",
+    "deploy:windows": "powershell -ExecutionPolicy Bypass -File deploy.ps1"
+  },
+  "type": "module"
+}

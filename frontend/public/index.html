@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Agentes IA Dual - Panel de Control</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>🤖 Sistema de Agentes IA Dual</h1>
+      <p>Plataforma de IA Conversacional y Generación de Imágenes</p>
+      <nav>
+        <a href="index.html" class="btn btn-primary">Panel de Control</a>
+        <a href="conversational.html" class="btn btn-primary">Agente de Chat</a>
+        <a href="designer.html" class="btn btn-primary">Agente Diseñador</a>
+        <a href="costs.html" class="btn btn-primary">Monitor de Costos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Estado del Sistema</h2>
+      <div id="health-status">
+        <div class="loading-container">
+          <div class="loading"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Resumen de Costos (Mes Actual)</h2>
+      <div id="cost-overview">
+        <div class="loading-container">
+          <div class="loading"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>💬 Agente Conversacional</h3>
+        <p class="text-muted">Chatea con un asistente de IA que recuerda tu historial de conversación. Obtén ayuda con notas, pedidos, tablas y más.</p>
+        <a href="conversational.html" class="btn btn-primary mt-2">Abrir Chat</a>
+      </div>
+
+      <div class="card">
+        <h3>🎨 Agente Diseñador</h3>
+        <p class="text-muted">Genera imágenes de alta calidad a partir de descripciones de texto usando el modelo de IA Stable Image Ultra.</p>
+        <a href="designer.html" class="btn btn-primary mt-2">Generar Imágenes</a>
+      </div>
+
+      <div class="card">
+        <h3>💰 Monitoreo de Costos</h3>
+        <p class="text-muted">Rastrea el gasto de AWS para este proyecto con desgloses detallados por servicio y período de tiempo.</p>
+        <a href="costs.html" class="btn btn-primary mt-2">Ver Costos</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Guía de Inicio Rápido</h2>
+      <ol style="margin-left: 1.5rem; line-height: 2;">
+        <li><strong>Agente Conversacional:</strong> Inicia una conversación, haz preguntas, gestiona notas y pedidos</li>
+        <li><strong>Agente Diseñador:</strong> Describe tu idea y genera imágenes profesionales</li>
+        <li><strong>Monitoreo de Costos:</strong> Mantén un seguimiento de tu gasto en AWS en tiempo real</li>
+      </ol>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE_URL = 'https://d4ddzlu143.execute-api.us-east-1.amazonaws.com/prod';
+
+    async function checkHealth() {
+      const healthStatus = document.getElementById('health-status');
+      try {
+        const response = await fetch(`${API_BASE_URL}/health`);
+        const health = await response.json();
+        healthStatus.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <span class="status status-healthy">Saludable</span>
+            <span class="text-muted">Última verificación: ${new Date(health.timestamp).toLocaleString('es-GT')}</span>
+          </div>
+        `;
+      } catch (error) {
+        healthStatus.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 1rem;">
+            <span class="status status-error">No Disponible</span>
+            <span class="text-muted">${error.message}</span>
+          </div>
+        `;
+      }
+    }
+
+    async function loadCostOverview() {
+      const costOverview = document.getElementById('cost-overview');
+      try {
+        const response = await fetch(`${API_BASE_URL}/costs?period=current_month`);
+        const costs = await response.json();
+        
+        const totalHtml = `
+          <div style="margin-bottom: 1rem;">
+            <h3 style="font-size: 2rem; color: var(--primary-color);">
+              ${costs.currency} ${costs.total.toFixed(2)}
+            </h3>
+            <p class="text-muted">
+              ${new Date(costs.start_date).toLocaleDateString('es-GT')} - ${new Date(costs.end_date).toLocaleDateString('es-GT')}
+            </p>
+          </div>
+        `;
+
+        const topServices = costs.services
+          .sort((a, b) => b.amount - a.amount)
+          .slice(0, 5);
+
+        const servicesHtml = topServices.length > 0 ? `
+          <div>
+            <h4 style="margin-bottom: 0.5rem;">Principales Servicios:</h4>
+            <ul style="list-style: none;">
+              ${topServices.map(service => `
+                <li style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color);">
+                  <span>${service.service}</span>
+                  <span style="font-weight: 600;">${costs.currency} ${service.amount.toFixed(2)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        ` : '<p class="text-muted">No hay datos de costos disponibles aún.</p>';
+
+        costOverview.innerHTML = totalHtml + servicesHtml + `
+          <a href="costs.html" class="btn btn-secondary mt-2">Ver Desglose Detallado</a>
+        `;
+      } catch (error) {
+        costOverview.innerHTML = `
+          <div class="error-message">
+            Error al cargar datos de costos: ${error.message}
+          </div>
+        `;
+      }
+    }
+
+    checkHealth();
+    loadCostOverview();
+  </script>
+</body>
+</html>

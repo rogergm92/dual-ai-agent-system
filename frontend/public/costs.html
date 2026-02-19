@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoreo de Costos - Sistema de Agentes IA Dual</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>💰 Monitoreo de Costos</h1>
+      <p>Rastrea el gasto de AWS para el Sistema de Agentes IA Dual</p>
+      <nav>
+        <a href="index.html" class="btn btn-primary">Panel de Control</a>
+        <a href="conversational.html" class="btn btn-primary">Agente de Chat</a>
+        <a href="designer.html" class="btn btn-primary">Agente Diseñador</a>
+        <a href="costs.html" class="btn btn-primary">Monitor de Costos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px;">
+          <label for="period-selector">Período de Tiempo</label>
+          <select id="period-selector">
+            <option value="current_month">Mes Actual</option>
+            <option value="last_7_days">Últimos 7 Días</option>
+            <option value="last_30_days">Últimos 30 Días</option>
+          </select>
+        </div>
+        <button id="refresh-btn" class="btn btn-secondary" style="align-self: flex-end;">Actualizar</button>
+      </div>
+    </div>
+
+    <div id="error-container" class="hidden"></div>
+
+    <div class="card">
+      <h2>Costo Total</h2>
+      <div id="total-cost" class="text-center">
+        <div class="loading-container">
+          <div class="loading"></div>
+        </div>
+      </div>
+      <div id="period-info" class="text-center"></div>
+    </div>
+
+    <div class="card">
+      <h2>Desglose de Costos por Servicio</h2>
+      <div id="services-table">
+        <div class="loading-container">
+          <div class="loading"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Visualización de Costos</h2>
+      <div id="chart-container">
+        <div class="loading-container">
+          <div class="loading"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>ℹ️ Acerca del Monitoreo de Costos</h3>
+      <ul style="margin-left: 1.5rem; line-height: 2;">
+        <li>Los datos de costos se obtienen de la API de AWS Cost Explorer</li>
+        <li>Solo se incluyen costos de recursos etiquetados con "Project: dual-ai-agent-system"</li>
+        <li>Los datos de costos pueden tener un retraso de hasta 24 horas</li>
+        <li>Los costos se agrupan por servicio de AWS para facilitar el análisis</li>
+        <li>Usa el selector de período para ver costos de diferentes rangos de tiempo</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>💡 Consejos de Optimización de Costos</h3>
+      <ul style="margin-left: 1.5rem; line-height: 2;">
+        <li><strong>Lambda:</strong> Optimiza la memoria y configuración de timeout de las funciones</li>
+        <li><strong>DynamoDB:</strong> Usa facturación bajo demanda para cargas de trabajo impredecibles</li>
+        <li><strong>S3:</strong> Habilita políticas de ciclo de vida para eliminar objetos antiguos</li>
+        <li><strong>Bedrock:</strong> Monitorea la frecuencia de llamadas a la API y optimiza los prompts</li>
+        <li><strong>CloudWatch:</strong> Ajusta los períodos de retención de logs para reducir costos de almacenamiento</li>
+        <li><strong>General:</strong> Elimina recursos no utilizados y ejecuta el script de limpieza cuando termines</li>
+      </ul>
+    </div>
+
+    <div class="card" style="border-left: 4px solid var(--warning-color); background-color: #fffbeb;">
+      <h3 style="color: var(--warning-color);">⚠️ Recordatorio de Limpieza POC</h3>
+      <p>Este es un despliegue de prueba de concepto. Para evitar costos continuos:</p>
+      <ol style="margin-left: 1.5rem; line-height: 2; margin-top: 1rem;">
+        <li>Ejecuta el script de limpieza cuando termines: <code style="background-color: var(--bg-color); padding: 0.25rem 0.5rem; border-radius: 0.25rem;">npm run cleanup</code></li>
+        <li>Verifica que todos los recursos se eliminaron usando la Consola de AWS</li>
+        <li>Revisa si hay recursos huérfanos que aún puedan generar costos</li>
+      </ol>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE_URL = 'https://d4ddzlu143.execute-api.us-east-1.amazonaws.com/prod';
+
+    async function loadCosts(period = 'current_month') {
+      const totalCost = document.getElementById('total-cost');
+      const periodInfo = document.getElementById('period-info');
+      const servicesTable = document.getElementById('services-table');
+      const chartContainer = document.getElementById('chart-container');
+      const errorContainer = document.getElementById('error-container');
+
+      totalCost.innerHTML = '<div class="loading-container"><div class="loading"></div></div>';
+      servicesTable.innerHTML = '<div class="loading-container"><div class="loading"></div></div>';
+      chartContainer.innerHTML = '<div class="loading-container"><div class="loading"></div></div>';
+      errorContainer.className = 'hidden';
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/costs?period=${period}`);
+        const costs = await response.json();
+
+        totalCost.innerHTML = `
+          <h3 style="font-size: 3rem; color: var(--primary-color); margin: 1rem 0;">
+            ${costs.currency} ${costs.total.toFixed(2)}
+          </h3>
+        `;
+
+        periodInfo.innerHTML = `
+          <p class="text-muted">
+            ${new Date(costs.start_date).toLocaleDateString('es-GT')} - ${new Date(costs.end_date).toLocaleDateString('es-GT')}
+          </p>
+        `;
+
+        if (costs.services.length > 0) {
+          const sortedServices = costs.services.sort((a, b) => b.amount - a.amount);
+          
+          servicesTable.innerHTML = `
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="border-bottom: 2px solid var(--border-color);">
+                  <th style="text-align: left; padding: 0.75rem;">Servicio</th>
+                  <th style="text-align: right; padding: 0.75rem;">Costo</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sortedServices.map(service => `
+                  <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 0.75rem;">${service.service}</td>
+                    <td style="text-align: right; padding: 0.75rem; font-weight: 600;">
+                      ${costs.currency} ${service.amount.toFixed(2)}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+
+          const maxAmount = Math.max(...sortedServices.map(s => s.amount));
+          chartContainer.innerHTML = `
+            <div style="padding: 1rem;">
+              ${sortedServices.map(service => {
+                const percentage = (service.amount / maxAmount) * 100;
+                return `
+                  <div style="margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                      <span>${service.service}</span>
+                      <span style="font-weight: 600;">${costs.currency} ${service.amount.toFixed(2)}</span>
+                    </div>
+                    <div style="background-color: var(--bg-color); height: 24px; border-radius: 0.25rem; overflow: hidden;">
+                      <div style="background-color: var(--primary-color); height: 100%; width: ${percentage}%; transition: width 0.3s;"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else {
+          servicesTable.innerHTML = '<p class="text-muted text-center">No hay datos de costos disponibles</p>';
+          chartContainer.innerHTML = '<p class="text-muted text-center">No hay datos para visualizar</p>';
+        }
+      } catch (error) {
+        errorContainer.className = 'error-message';
+        errorContainer.textContent = `Error al cargar datos de costos: ${error.message}`;
+        totalCost.innerHTML = '<p class="text-muted">Error al cargar</p>';
+        servicesTable.innerHTML = '<p class="text-muted">Error al cargar</p>';
+        chartContainer.innerHTML = '<p class="text-muted">Error al cargar</p>';
+      }
+    }
+
+    document.getElementById('period-selector').addEventListener('change', (e) => {
+      loadCosts(e.target.value);
+    });
+
+    document.getElementById('refresh-btn').addEventListener('click', () => {
+      const period = document.getElementById('period-selector').value;
+      loadCosts(period);
+    });
+
+    loadCosts();
+  </script>
+</body>
+</html>

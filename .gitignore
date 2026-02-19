@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build outputs
+dist/
+*.d.ts
+*.js.map
+# Exclude compiled JS from TypeScript, but keep config files
+lambda/**/dist/
+infrastructure/lib/*.js
+infrastructure/bin/*.js
+shared/types/dist/
+
+# CDK
+cdk.out/
+.cdk.staging/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Temporary files
+*.tmp
+.cache/
+
+# Test scripts (optional - remove if you want to commit them)
+test-*.ps1

@@ -1,0 +1,19 @@
+{
+  "name": "dual-ai-agent-system",
+  "version": "1.0.0",
+  "description": "Dual AI agent system with conversational and designer agents",
+  "private": true,
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "cleanup": "node scripts/cleanup.js"
+  },
+  "keywords": ["aws", "cdk", "bedrock", "ai", "agents"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.709.0",
+    "@aws-sdk/client-resource-groups-tagging-api": "^3.709.0",
+    "@aws-sdk/client-sts": "^3.709.0"
+  }
+}

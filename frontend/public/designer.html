@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agente Diseñador - Sistema de Agentes IA Dual</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .config-item label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .config-value {
+      font-weight: 600;
+      color: var(--primary-color);
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .gallery-item {
+      border: 1px solid var(--border-color);
+      border-radius: 0.5rem;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+    .gallery-item:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+    .gallery-image {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      display: block;
+    }
+    .gallery-info {
+      padding: 0.75rem;
+    }
+    .gallery-description {
+      font-size: 0.875rem;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    input[type="range"] {
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>🎨 Agente Diseñador</h1>
+      <p>Genera imágenes de alta calidad a partir de descripciones de texto</p>
+      <nav>
+        <a href="index.html" class="btn btn-primary">Panel de Control</a>
+        <a href="conversational.html" class="btn btn-primary">Agente de Chat</a>
+        <a href="designer.html" class="btn btn-primary">Agente Diseñador</a>
+        <a href="costs.html" class="btn btn-primary">Monitor de Costos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Generar Imagen</h2>
+      
+      <div id="error-container" class="hidden"></div>
+
+      <label for="idea-description">Descripción de la Idea</label>
+      <textarea 
+        id="idea-description" 
+        placeholder="Describe tu idea en detalle... (mínimo 10 caracteres)"
+        rows="4"
+      ></textarea>
+
+      <h3>Configuración de Imagen</h3>
+      <div class="config-grid">
+        <div class="config-item">
+          <label for="width">
+            Ancho (px)
+            <span class="config-value" id="width-value">1024</span>
+          </label>
+          <select id="width">
+            <option value="512">512</option>
+            <option value="768">768</option>
+            <option value="1024" selected>1024</option>
+            <option value="1280">1280</option>
+            <option value="1536">1536</option>
+          </select>
+        </div>
+
+        <div class="config-item">
+          <label for="height">
+            Alto (px)
+            <span class="config-value" id="height-value">1024</span>
+          </label>
+          <select id="height">
+            <option value="512">512</option>
+            <option value="768">768</option>
+            <option value="1024" selected>1024</option>
+            <option value="1280">1280</option>
+            <option value="1536">1536</option>
+          </select>
+        </div>
+
+        <div class="config-item">
+          <label for="cfg-scale">
+            Escala CFG
+            <span class="config-value" id="cfg-scale-value">7.0</span>
+          </label>
+          <input type="range" id="cfg-scale" min="1" max="20" step="0.5" value="7.0">
+          <small class="text-muted">Qué tan cerca seguir el prompt (1-20)</small>
+        </div>
+
+        <div class="config-item">
+          <label for="steps">
+            Pasos
+            <span class="config-value" id="steps-value">50</span>
+          </label>
+          <input type="range" id="steps" min="10" max="150" step="10" value="50">
+          <small class="text-muted">Calidad de generación (10-150)</small>
+        </div>
+      </div>
+
+      <button id="generate-btn" class="btn btn-primary">Generar Imagen</button>
+    </div>
+
+    <div class="card">
+      <h2>Imagen Generada</h2>
+      <div id="current-image">
+        <p class="text-muted text-center">Tu imagen generada aparecerá aquí</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="margin: 0;">Galería de Imágenes</h2>
+        <button id="clear-history-btn" class="btn btn-danger">Limpiar Historial</button>
+      </div>
+      <div id="image-gallery" class="gallery-grid">
+        <p class="text-muted text-center">No se han generado imágenes aún</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>💡 Consejos para Mejores Resultados</h3>
+      <ul style="margin-left: 1.5rem; line-height: 2;">
+        <li>Sé específico y detallado en tus descripciones</li>
+        <li>Incluye detalles de estilo, ambiente, iluminación y composición</li>
+        <li>Escala CFG más alta = interpretación más literal del prompt</li>
+        <li>Más pasos = mayor calidad pero generación más lenta</li>
+        <li>La generación de imágenes puede tomar hasta 60 segundos</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>📝 Ejemplos de Prompts</h3>
+      <ul style="margin-left: 1.5rem; line-height: 2;">
+        <li>"Un paisaje montañoso sereno al atardecer con un lago cristalino reflejando el cielo naranja"</li>
+        <li>"Una ciudad futurista con autos voladores y luces de neón, estilo cyberpunk"</li>
+        <li>"Interior acogedor de una cafetería con iluminación cálida, muebles de madera y plantas"</li>
+        <li>"Una pintura abstracta con colores vibrantes, formas geométricas y composición dinámica"</li>
+      </ul>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE_URL = 'https://d4ddzlu143.execute-api.us-east-1.amazonaws.com/prod';
+    
+    let userId = localStorage.getItem('user_id');
+    if (!userId) {
+      userId = 'user_' + Math.random().toString(36).substring(2, 15);
+      localStorage.setItem('user_id', userId);
+    }
+
+    let imageHistory = JSON.parse(localStorage.getItem('image_history') || '[]');
+
+    document.getElementById('width').addEventListener('change', (e) => {
+      document.getElementById('width-value').textContent = e.target.value;
+    });
+
+    document.getElementById('height').addEventListener('change', (e) => {
+      document.getElementById('height-value').textContent = e.target.value;
+    });
+
+    document.getElementById('cfg-scale').addEventListener('input', (e) => {
+      document.getElementById('cfg-scale-value').textContent = e.target.value;
+    });
+
+    document.getElementById('steps').addEventListener('input', (e) => {
+      document.getElementById('steps-value').textContent = e.target.value;
+    });
+
+    async function generateImage() {
+      const description = document.getElementById('idea-description').value.trim();
+      const generateBtn = document.getElementById('generate-btn');
+      const errorContainer = document.getElementById('error-container');
+
+      if (description.length < 10) {
+        errorContainer.className = 'error-message';
+        errorContainer.textContent = 'La descripción debe tener al menos 10 caracteres';
+        return;
+      }
+
+      errorContainer.className = 'hidden';
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Generando...';
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/designer`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: userId,
+            idea_description: description,
+            image_config: {
+              width: parseInt(document.getElementById('width').value),
+              height: parseInt(document.getElementById('height').value),
+              cfg_scale: parseFloat(document.getElementById('cfg-scale').value),
+              steps: parseInt(document.getElementById('steps').value)
+            }
+          })
+        });
+
+        const data = await response.json();
+        
+        // Check if response contains an error
+        if (!response.ok || data.error) {
+          errorContainer.className = 'error-message';
+          errorContainer.innerHTML = `
+            <strong>Error:</strong> ${data.error || 'Failed to generate image'}<br>
+            ${data.error_code ? `<small>Error Code: ${data.error_code}</small>` : ''}
+          `;
+          return;
+        }
+        
+        const imageData = {
+          url: data.image_url,
+          description: description,
+          timestamp: data.timestamp
+        };
+
+        imageHistory.unshift(imageData);
+        localStorage.setItem('image_history', JSON.stringify(imageHistory));
+
+        document.getElementById('current-image').innerHTML = `
+          <img src="${data.image_url}" alt="${description}" style="width: 100%; border-radius: 0.5rem;">
+          <p class="text-muted" style="margin-top: 1rem;">${description}</p>
+        `;
+
+        renderGallery();
+      } catch (error) {
+        errorContainer.className = 'error-message';
+        errorContainer.textContent = `Error: ${error.message}`;
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Generar Imagen';
+      }
+    }
+
+    function renderGallery() {
+      const gallery = document.getElementById('image-gallery');
+      
+      if (imageHistory.length === 0) {
+        gallery.innerHTML = '<p class="text-muted text-center">No se han generado imágenes aún</p>';
+        return;
+      }
+
+      gallery.innerHTML = imageHistory.map(img => `
+        <div class="gallery-item" onclick="window.open('${img.url}', '_blank')">
+          <img src="${img.url}" alt="${img.description}" class="gallery-image">
+          <div class="gallery-info">
+            <p class="gallery-description">${img.description}</p>
+            <small class="text-muted">${new Date(img.timestamp).toLocaleString('es-GT')}</small>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('generate-btn').addEventListener('click', generateImage);
+    
+    document.getElementById('clear-history-btn').addEventListener('click', () => {
+      if (confirm('¿Estás seguro de que quieres limpiar el historial?')) {
+        imageHistory = [];
+        localStorage.setItem('image_history', '[]');
+        renderGallery();
+      }
+    });
+
+    renderGallery();
+  </script>
+</body>
+</html>
